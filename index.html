@@ -296,7 +296,9 @@
         showMessage("Checking dictionary...", "#e1bb60");
 
         try {
-            const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word}`);
+            //const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word}`);
+            // Replace the old fetch with this:
+            const response = await fetch(`/api/dictionary/${word}`);
 
             if (response.ok) {
                 usedWords.push(word);
