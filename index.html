@@ -266,79 +266,83 @@
     document.getElementById('ruleDisplay').innerHTML = `<span class="highlight">${requiredLength}-letter</span> word starting with <span class="highlight">${requiredLetter.toUpperCase()}</span>`;
     }
 
-    async function handleSubmission() {
-        if (document.getElementById('submitBtn').disabled) return;
+async function handleSubmission() {
+    if (document.getElementById('submitBtn').disabled) return;
 
-        const inputField = document.getElementById('wordInput');
-        const word = inputField.value.trim().toLowerCase();
+    const inputField = document.getElementById('wordInput');
+    const word = inputField.value.trim().toLowerCase();
+    
+    inputField.value = ""; 
 
-        inputField.value = "";
+    if (!word) return;
 
-        if (!word) return;
+    // 1. SUDDEN DEATH VALIDATION 
+    if (!word.startsWith(requiredLetter)) {
+        gameOver(`Game Over! "${word.toUpperCase()}" does not start with ${requiredLetter.toUpperCase()}.`);
+        return;
+    }
 
-        // 1. SUDDEN DEATH VALIDATION
-        if (!word.startsWith(requiredLetter)) {
-            gameOver(`Game Over! "${word.toUpperCase()}" does not start with ${requiredLetter.toUpperCase()}.`);
-            return;
-        }
+    if (word.length !== requiredLength) {
+        gameOver(`Game Over! "${word.toUpperCase()}" is ${word.length} letters. The word must be ${requiredLength} letters.`);
+        return;
+    }
 
-        if (word.length !== requiredLength) {
-            gameOver(`Game Over! "${word.toUpperCase()}" is ${word.length} letters. The word must be ${requiredLength} letters.`);
-            return;
-        }
+    if (usedWords.includes(word)) {
+        gameOver(`Game Over! You already used the word "${word.toUpperCase()}".`);
+        return;
+    }
 
-        if (usedWords.includes(word)) {
-            gameOver(`Game Over! You already used the word "${word.toUpperCase()}".`);
-            return;
-        }
+    // 2. DICTIONARY CHECK (Using Datamuse API)
+    showMessage("Checking dictionary...", "#e1bb60");
 
-        // 2. DICTIONARY API CHECK
-        showMessage("Checking dictionary...", "#e1bb60");
+    try {
+        const response = await fetch(`https://api.datamuse.com/words?sp=${word}&max=1`);
+        
+        if (response.ok) {
+            const data = await response.json();
+            // Verify an exact spelling match exists in the dictionary
+            const isValidWord = data.length > 0 && data[0].word.toLowerCase() === word;
 
-        try {
-            //const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word}`);
-            // Replace the old fetch with this:
-            const response = await fetch(`/api/dictionary/${word}`);
-
-            if (response.ok) {
+            if (isValidWord) {
                 usedWords.push(word);
                 score++;
-
+                
                 if (currentStepIndex === lengthSequence.length - 1) {
                     handleWin(word);
                     return;
                 }
 
-                requiredLetter = word.slice(-1);
+                requiredLetter = word.slice(-1); 
                 currentStepIndex++;
-                requiredLength = lengthSequence[currentStepIndex];
+                requiredLength = lengthSequence[currentStepIndex]; 
 
                 showMessage("", "");
 
-                // Trigger the neon pulse animation
+                // Trigger neon pulse animation
                 inputField.classList.add('flash-success');
                 inputField.addEventListener('animationend', () => {
                     inputField.classList.remove('flash-success');
                 }, { once: true });
 
                 const chainHistory = document.getElementById('chainHistory');
-                if (usedWords.length === 1) chainHistory.innerHTML = "";
+                if (usedWords.length === 1) chainHistory.innerHTML = ""; 
                 chainHistory.innerHTML += `<span class="word-badge">${word.toUpperCase()} (${word.length})</span>`;
                 chainHistory.scrollTop = chainHistory.scrollHeight;
 
                 updateUI();
                 inputField.focus();
-            } else if (response.status === 404) {
-                gameOver(`Game Over! "${word.toUpperCase()}" is not recognised by the dictionary.`);
             } else {
-                showMessage("⚠️ Dictionary server glitch. Please try that word again.", "#e1bb60");
-                inputField.focus();
+                gameOver(`Game Over! "${word.toUpperCase()}" is not recognised by the dictionary.`);
             }
-        } catch (error) {
-            showMessage("⚠️ Network error. Check your connection and try again.", "#e15a60");
+        } else {
+            showMessage("⚠️ Dictionary server glitch. Please try that word again.", "#e1bb60");
             inputField.focus();
         }
+    } catch (error) {
+        showMessage("⚠️ Network error. Check your connection and try again.", "#e15a60");
+        inputField.focus();
     }
+}
 
     function gameOver(reason) {
         showMessage(reason, "#e15a60");
