@@ -356,12 +356,15 @@ async function handleSubmission() {
     }
 
     function handleWin(finalWord) {
-        showMessage(`🎉 PERFECT RUN! You survived the chaos!`, "#6aaa64");
+        // Update the counter to show 7 / 7 on victory
+        document.getElementById('scoreCounter').textContent = score;
+    
+        showMessage(`🎉 PERFECT RUN! You mastered the chaos chain!`, "#6aaa64");
         document.getElementById('ruleDisplay').innerHTML = "🏆 Congratulations!";
-
+        
         const chainHistory = document.getElementById('chainHistory');
         chainHistory.innerHTML += `<span class="word-badge" style="background-color: #538d4e;">${finalWord.toUpperCase()} (${finalWord.length})</span>`;
-
+        
         document.getElementById('wordInput').disabled = true;
         document.getElementById('submitBtn').disabled = true;
         document.getElementById('giveUpBtn').style.display = "none";
